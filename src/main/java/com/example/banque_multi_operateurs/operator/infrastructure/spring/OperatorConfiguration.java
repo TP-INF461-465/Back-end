@@ -1,8 +1,10 @@
 package com.example.banque_multi_operateurs.operator.infrastructure.spring;
 
 import com.example.banque_multi_operateurs.operator.application.ports.in.OperatorRepository;
+import com.example.banque_multi_operateurs.operator.application.ports.out.OperatorFactoryProvider;
 import com.example.banque_multi_operateurs.operator.application.ports.out.SmsService;
 import com.example.banque_multi_operateurs.operator.infrastructure.persistance.sql.SQLOperatorRepository;
+import com.example.banque_multi_operateurs.operator.infrastructure.service.ConcreteOperatorFactoryProvider;
 import com.example.banque_multi_operateurs.operator.infrastructure.service.sms.ConsoleSmsService;
 import com.example.banque_multi_operateurs.operator.infrastructure.service.sms.TwilioSmsService;
 import com.twilio.http.TwilioRestClient;
@@ -17,6 +19,11 @@ public class OperatorConfiguration {
     @Bean
     OperatorRepository operatorRepository(EntityManager entityManager) {
         return new SQLOperatorRepository(entityManager);
+    }
+
+    @Bean
+    OperatorFactoryProvider operatorFactoryProvider(SmsService smsService) {
+        return new ConcreteOperatorFactoryProvider(smsService);
     }
 
     @Bean

@@ -126,14 +126,23 @@ class OperatorE2ETests extends IntegrationTest {
     }
 
     @Test
-    void shouldRejectReadingWhenNotAdmin() throws Exception {
+    void shouldLetClientReadButNotWrite() throws Exception {
         this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
 
         this.mockMvc.perform(
-                        get("/operators/{id}", "1")
+                        get("/operators")
+                                .header("Authorization", this.createClientJWT())
+                )
+                .andExpect(status().isOk());
+
+        this.mockMvc.perform(
+                        delete("/operators/{id}", "1")
                                 .header("Authorization", this.createClientJWT())
                 )
                 .andExpect(status().isForbidden());
+
+        this.mockMvc.perform(get("/operators"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
