@@ -14,4 +14,7 @@ public interface GenericRepository<T extends BaseEntity> {
     void deleteById(String id);
 
     Optional<T> findById(String id);
+
+    /** Page numbers start at 0. */
+    PageResult<T> findAll(int page, int size);
 }

@@ -13,7 +13,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
+// No Twilio key in the tests: they must never send a real SMS
+@SpringBootTest(properties = "twilio.account-sid=")
 @AutoConfigureMockMvc
 @Import(PostgreSQLTestConfiguration.class)
 @Transactional
