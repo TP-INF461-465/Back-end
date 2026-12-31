@@ -9,6 +9,8 @@ import com.example.banque_multi_operateurs.operator.infrastructure.persistance.r
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -20,9 +22,9 @@ class GetAllOperatorsTest {
     void setUp() {
         InMemoryOperatorRepository operatorRepository = new InMemoryOperatorRepository();
         useCase = new GetAllOperatorsUseCase(operatorRepository);
-        operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-1"));
-        operatorRepository.save(new Operator("2", "MOBILE_B", "Mobile B", OperatorType.MOBILE_MONEY, "admin-1"));
-        operatorRepository.save(new Operator("3", "BANK_C", "Bank C", OperatorType.BANK, "admin-1"));
+        operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
+        operatorRepository.save(operator("2", "MOBILE_B", "Mobile B", OperatorType.MOBILE_MONEY));
+        operatorRepository.save(operator("3", "BANK_C", "Bank C", OperatorType.BANK));
     }
 
     @Test
@@ -41,5 +43,10 @@ class GetAllOperatorsTest {
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(new GetAllOperatorsCommand(-1, 10)));
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(new GetAllOperatorsCommand(0, 0)));
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(new GetAllOperatorsCommand(0, 101)));
+    }
+
+    private Operator operator(String id, String code, String name, OperatorType type) {
+        return new Operator(id, code, name, type, "admin-1",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.02"), "");
     }
 }

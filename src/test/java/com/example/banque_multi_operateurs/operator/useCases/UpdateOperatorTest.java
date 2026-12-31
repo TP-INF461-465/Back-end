@@ -8,6 +8,8 @@ import com.example.banque_multi_operateurs.operator.infrastructure.persistance.r
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -20,15 +22,20 @@ class UpdateOperatorTest {
     void setUp() {
         operatorRepository = new InMemoryOperatorRepository();
         useCase = new UpdateOperatorUseCase(operatorRepository);
-        operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-1"));
+        operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
     }
 
     @Test
-    void shouldUpdateOnlyTheName() {
-        useCase.execute(new UpdateOperatorCommand("1", "New name"));
+    void shouldUpdateNameLimitAndRates() {
+        useCase.execute(new UpdateOperatorCommand("1", "New name",
+                new BigDecimal("900000"), new BigDecimal("0.03"), new BigDecimal("0.04"), new BigDecimal("0.05")));
 
         Operator operator = operatorRepository.findById("1").orElseThrow();
         assertEquals("New name", operator.getName());
+        assertEquals(new BigDecimal("900000"), operator.getMaxAmount());
+        assertEquals(new BigDecimal("0.03"), operator.getDepositRate());
+        assertEquals(new BigDecimal("0.04"), operator.getWithdrawalRate());
+        assertEquals(new BigDecimal("0.05"), operator.getTransferRate());
         assertEquals("BANK_A", operator.getCode());
         assertEquals(OperatorType.BANK, operator.getType());
         assertEquals("admin-1", operator.getCreatedBy());
@@ -36,8 +43,14 @@ class UpdateOperatorTest {
 
     @Test
     void shouldRejectUnknownOperator() {
-        UpdateOperatorCommand command = new UpdateOperatorCommand("unknown", "New name");
+        UpdateOperatorCommand command = new UpdateOperatorCommand("unknown", "New name",
+                BigDecimal.TEN, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
 
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(command));
+    }
+
+    private Operator operator(String id, String code, String name, OperatorType type) {
+        return new Operator(id, code, name, type, "admin-1",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.02"), "");
     }
 }

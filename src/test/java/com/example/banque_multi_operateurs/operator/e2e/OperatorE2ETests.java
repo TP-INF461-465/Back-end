@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +36,8 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldCreateOperatorAsAdmin() throws Exception {
-        var request = new CreateOperatorRequest("BANK_A", "Bank A", "BANK");
+        var request = new CreateOperatorRequest("BANK_A", "Bank A", "BANK",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.0125"), new BigDecimal("0.02"), "01");
 
         this.mockMvc.perform(
                         post("/operators")
@@ -50,11 +52,14 @@ class OperatorE2ETests extends IntegrationTest {
         Assertions.assertEquals("Bank A", operator.getName());
         Assertions.assertEquals(OperatorType.BANK, operator.getType());
         Assertions.assertEquals("admin-id", operator.getCreatedBy());
+        Assertions.assertEquals(0, new BigDecimal("0.0125").compareTo(operator.getWithdrawalRate()));
+        Assertions.assertEquals("01", operator.getAccountPrefix());
     }
 
     @Test
     void shouldRejectUnknownType() throws Exception {
-        var request = new CreateOperatorRequest("BANK_A", "Bank A", "SHOP");
+        var request = new CreateOperatorRequest("BANK_A", "Bank A", "SHOP",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.0125"), new BigDecimal("0.02"), "01");
 
         var result = this.mockMvc.perform(
                         post("/operators")
@@ -76,7 +81,8 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldRejectCreationWhenNotAdmin() throws Exception {
-        var request = new CreateOperatorRequest("BANK_A", "Bank A", "BANK");
+        var request = new CreateOperatorRequest("BANK_A", "Bank A", "BANK",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.0125"), new BigDecimal("0.02"), "01");
 
         this.mockMvc.perform(
                         post("/operators")
@@ -96,7 +102,7 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldGetOperatorAsAdmin() throws Exception {
-        this.operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-id"));
+        this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
 
         var result = this.mockMvc.perform(
                         get("/operators/{id}", "1")
@@ -121,7 +127,7 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldRejectReadingWhenNotAdmin() throws Exception {
-        this.operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-id"));
+        this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
 
         this.mockMvc.perform(
                         get("/operators/{id}", "1")
@@ -132,9 +138,9 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldGetOperatorsPageByPage() throws Exception {
-        this.operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-id"));
-        this.operatorRepository.save(new Operator("2", "MOBILE_B", "Mobile B", OperatorType.MOBILE_MONEY, "admin-id"));
-        this.operatorRepository.save(new Operator("3", "BANK_C", "Bank C", OperatorType.BANK, "admin-id"));
+        this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
+        this.operatorRepository.save(operator("2", "MOBILE_B", "Mobile B", OperatorType.MOBILE_MONEY));
+        this.operatorRepository.save(operator("3", "BANK_C", "Bank C", OperatorType.BANK));
 
         var result = this.mockMvc.perform(
                         get("/operators")
@@ -160,23 +166,28 @@ class OperatorE2ETests extends IntegrationTest {
 
     @Test
     void shouldUpdateOperatorAsAdmin() throws Exception {
-        this.operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-id"));
+        this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
+        var request = new UpdateOperatorRequest("New name",
+                new BigDecimal("900000"), BigDecimal.ZERO, new BigDecimal("0.03"), new BigDecimal("0.04"));
 
         this.mockMvc.perform(
                         put("/operators/{id}", "1")
                                 .header("Authorization", this.createAdminJWT())
                                 .contentType(APPLICATION_JSON)
-                                .content(this.objectMapper.writeValueAsString(new UpdateOperatorRequest("New name")))
+                                .content(this.objectMapper.writeValueAsString(request))
                 )
                 .andExpect(status().isOk());
 
         this.clearDatabase();
-        Assertions.assertEquals("New name", this.operatorRepository.findById("1").orElseThrow().getName());
+        var operator = this.operatorRepository.findById("1").orElseThrow();
+        Assertions.assertEquals("New name", operator.getName());
+        Assertions.assertEquals(0, new BigDecimal("900000").compareTo(operator.getMaxAmount()));
+        Assertions.assertEquals(0, new BigDecimal("0.04").compareTo(operator.getTransferRate()));
     }
 
     @Test
     void shouldDeleteOperatorAsAdmin() throws Exception {
-        this.operatorRepository.save(new Operator("1", "BANK_A", "Bank A", OperatorType.BANK, "admin-id"));
+        this.operatorRepository.save(operator("1", "BANK_A", "Bank A", OperatorType.BANK));
 
         this.mockMvc.perform(
                         delete("/operators/{id}", "1")
@@ -188,10 +199,17 @@ class OperatorE2ETests extends IntegrationTest {
         Assertions.assertTrue(this.operatorRepository.findById("1").isEmpty());
     }
 
+    private Operator operator(String id, String code, String name, OperatorType type) {
+        return new Operator(id, code, name, type, "admin-id",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.02"), "");
+    }
+
     private record OperatorResponseBody(String message, int code, OperatorData data) {
     }
 
-    private record OperatorData(String id, String code, String name, OperatorType type, String createdBy) {
+    private record OperatorData(String id, String code, String name, OperatorType type, String createdBy,
+                                BigDecimal maxAmount, BigDecimal depositRate, BigDecimal withdrawalRate,
+                                BigDecimal transferRate, String accountPrefix) {
     }
 
     private record OperatorPageResponseBody(String message, int code, OperatorPageData data) {

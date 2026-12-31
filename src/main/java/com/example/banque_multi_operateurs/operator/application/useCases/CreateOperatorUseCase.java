@@ -24,7 +24,12 @@ public class CreateOperatorUseCase {
                 command.code(),
                 command.name(),
                 command.type(),
-                command.createdBy());
+                command.createdBy(),
+                command.maxAmount(),
+                command.depositRate(),
+                command.withdrawalRate(),
+                command.transferRate(),
+                command.accountPrefix());
 
         return operatorRepository.save(operator).getId();
     }

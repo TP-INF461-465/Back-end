@@ -8,6 +8,8 @@ import com.example.banque_multi_operateurs.operator.infrastructure.persistance.r
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -24,22 +26,32 @@ class CreateOperatorTest {
 
     @Test
     void shouldCreateOperator() {
-        String id = useCase.execute(new CreateOperatorCommand("BANK_A", "Bank A", OperatorType.BANK, "admin-1"));
+        String id = useCase.execute(command("BANK_A", "Bank A", OperatorType.BANK));
 
         Operator operator = operatorRepository.findById(id).orElseThrow();
         assertEquals("BANK_A", operator.getCode());
         assertEquals("Bank A", operator.getName());
         assertEquals(OperatorType.BANK, operator.getType());
         assertEquals("admin-1", operator.getCreatedBy());
+        assertEquals(new BigDecimal("5000000"), operator.getMaxAmount());
+        assertEquals(BigDecimal.ZERO, operator.getDepositRate());
+        assertEquals(new BigDecimal("0.01"), operator.getWithdrawalRate());
+        assertEquals(new BigDecimal("0.02"), operator.getTransferRate());
+        assertEquals("01", operator.getAccountPrefix());
     }
 
     @Test
     void shouldRejectCodeAlreadyUsed() {
-        useCase.execute(new CreateOperatorCommand("BANK_A", "Bank A", OperatorType.BANK, "admin-1"));
+        useCase.execute(command("BANK_A", "Bank A", OperatorType.BANK));
         CreateOperatorCommand duplicate =
-                new CreateOperatorCommand("BANK_A", "Other bank", OperatorType.MOBILE_MONEY, "admin-1");
+                command("BANK_A", "Other bank", OperatorType.MOBILE_MONEY);
 
         assertThrows(IllegalArgumentException.class, () -> useCase.execute(duplicate));
         assertEquals("Bank A", operatorRepository.findByCode("BANK_A").orElseThrow().getName());
+    }
+
+    private CreateOperatorCommand command(String code, String name, OperatorType type) {
+        return new CreateOperatorCommand(code, name, type, "admin-1",
+                new BigDecimal("5000000"), BigDecimal.ZERO, new BigDecimal("0.01"), new BigDecimal("0.02"), "01");
     }
 }

@@ -16,6 +16,10 @@ public class UpdateOperatorUseCase {
                 .orElseThrow(() -> new IllegalArgumentException("Operator not found: " + command.id()));
 
         operator.setName(command.name());
+        operator.setMaxAmount(command.maxAmount());
+        operator.setDepositRate(command.depositRate());
+        operator.setWithdrawalRate(command.withdrawalRate());
+        operator.setTransferRate(command.transferRate());
 
         operatorRepository.update(operator);
     }
