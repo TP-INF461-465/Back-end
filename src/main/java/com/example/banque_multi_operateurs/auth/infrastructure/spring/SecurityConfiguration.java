@@ -18,7 +18,9 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain defaultSecurityFilterChain(HttpSecurity http, JWTService jwtService, TokenBlacklist tokenBlacklist) throws Exception {
         http
-                .authorizeHttpRequests(it -> it.anyRequest().permitAll())
+                .authorizeHttpRequests(it -> it
+                        .requestMatchers("/operators/**").hasRole("ADMIN")
+                        .anyRequest().permitAll())
                 .anonymous(it -> it.disable())
                 .formLogin(it -> it.disable())
                 .httpBasic(it -> it.disable())
