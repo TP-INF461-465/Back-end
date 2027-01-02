@@ -6,8 +6,8 @@ import com.example.banque_multi_operateurs.operator.application.ports.out.SmsSer
 import com.example.banque_multi_operateurs.operator.infrastructure.persistance.sql.SQLOperatorRepository;
 import com.example.banque_multi_operateurs.operator.infrastructure.service.ConcreteOperatorFactoryProvider;
 import com.example.banque_multi_operateurs.operator.infrastructure.service.sms.ConsoleSmsService;
-import com.example.banque_multi_operateurs.operator.infrastructure.service.sms.TwilioSmsService;
-import com.twilio.http.TwilioRestClient;
+
+import com.example.banque_multi_operateurs.operator.infrastructure.service.sms.SmsNotificationService;
 import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +26,7 @@ public class OperatorConfiguration {
         return new ConcreteOperatorFactoryProvider(smsService);
     }
 
+    /** Spring calls close() by itself when the application stops. */
     @Bean
     SmsService smsService(@Value("${twilio.account-sid:}") String accountSid,
                           @Value("${twilio.auth-token:}") String authToken,
@@ -34,7 +35,8 @@ public class OperatorConfiguration {
             return new ConsoleSmsService();
         }
 
-        TwilioRestClient client = new TwilioRestClient.Builder(accountSid, authToken).build();
-        return new TwilioSmsService(client, phoneNumber);
+        SmsNotificationService service = SmsNotificationService.getInstance();
+        service.open(accountSid, authToken, phoneNumber);
+        return service;
     }
 }
