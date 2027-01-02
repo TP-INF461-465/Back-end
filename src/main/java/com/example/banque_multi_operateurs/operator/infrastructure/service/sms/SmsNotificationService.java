@@ -1,18 +1,13 @@
 package com.example.banque_multi_operateurs.operator.infrastructure.service.sms;
 
+import com.example.banque_multi_operateurs.operator.application.ports.out.SmsGateway;
 import com.example.banque_multi_operateurs.operator.application.ports.out.SmsService;
-import com.twilio.http.TwilioRestClient;
-import com.twilio.rest.api.v2010.account.Message;
-import com.twilio.type.PhoneNumber;
 
-/** Singleton: the whole application shares the same Twilio client. */
 public final class SmsNotificationService implements SmsService {
 
     private static SmsNotificationService instance;
 
-    private TwilioRestClient client;
-    private String phoneNumber;
-    private boolean open = false;
+    private SmsGateway gateway;
 
     private SmsNotificationService() {
     }
@@ -24,45 +19,31 @@ public final class SmsNotificationService implements SmsService {
         return instance;
     }
 
-    /** Must be called once, when the application starts. */
-    public void open(String accountSid, String authToken, String phoneNumber) {
-        if (this.open) {
-            throw new IllegalStateException("The SMS service is already open");
-        }
-        this.client = new TwilioRestClient.Builder(accountSid, authToken).build();
-        this.phoneNumber = phoneNumber;
-        this.open = true;
+    /** Chooses the provider. Calling it again replaces the provider. */
+    public synchronized void open(SmsGateway gateway) {
+        this.gateway = gateway;
     }
 
-    /** The SMS comes from the Twilio number, so the sender is written in the text. */
+    /** The provider only knows a recipient and a message, so the sender is written in the text. */
     @Override
     public void sendSms(String sender, String recipient, String message) {
-        TwilioRestClient currentClient;
-        String currentPhoneNumber;
-      
-            if (!this.open) {
-                throw new IllegalStateException("The SMS service is closed");
-            }
-            currentClient = this.client;
-            currentPhoneNumber = this.phoneNumber;
+        SmsGateway currentGateway;
         
+        currentGateway = this.gateway;
+       
+        if (currentGateway == null) {
+            throw new IllegalStateException("The SMS service is closed");
+        }
 
-        // Outside the lock: a slow SMS must not block the others
-        Message.creator(
-                new PhoneNumber(recipient),
-                new PhoneNumber(currentPhoneNumber),
-                sender + ": " + message
-        ).create(currentClient);
+        currentGateway.sendSms(recipient, sender + ": " + message);
     }
 
-    public boolean isOpen() {
-        return this.open;
+    public synchronized boolean isOpen() {
+        return this.gateway != null;
     }
 
     /** Must be called when the application stops. */
-    public void close() {
-        this.client = null;
-        this.phoneNumber = null;
-        this.open = false;
+    public synchronized void close() {
+        this.gateway = null;
     }
 }
