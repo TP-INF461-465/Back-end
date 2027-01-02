@@ -5,7 +5,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 @Import(PostgreSQLTestConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = "twilio.account-sid=")
 class BanqueMultiOperateursApplicationTests {
 
 	@Test

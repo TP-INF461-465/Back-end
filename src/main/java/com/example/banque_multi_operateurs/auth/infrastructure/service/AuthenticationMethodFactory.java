@@ -17,10 +17,13 @@ public class AuthenticationMethodFactory {
     }
 
     public AuthenticationMethod create(String type, String credential) {
+        if (type == null) {
+            type = AuthConfigurationManager.getInstance().getDefaultMethod();
+        }
         return switch (type) {
             case PASSWORD -> new PasswordAuthenticationMethod(this.loginUseCase, credential);
             case OTP -> new OtpAuthenticationMethod(this.loginWithOtpUseCase, credential);
-            case null, default -> throw new IllegalArgumentException("Unknown authentication method: " + type);
+            default -> throw new IllegalArgumentException("Unknown authentication method: " + type);
         };
     }
 }

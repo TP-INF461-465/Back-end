@@ -16,7 +16,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "twilio.account-sid=")
 @AutoConfigureMockMvc(addFilters = false)
 @Import(PostgreSQLTestConfiguration.class)
 class CreateUserE2ETests {

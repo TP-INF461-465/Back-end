@@ -20,6 +20,7 @@ public class TransactionDirector {
                 .checkLimit()
                 .checkBalance()
                 .transferMoney()
+                .log()
                 .build();
     }
 

@@ -9,6 +9,7 @@ import com.example.banque_multi_operateurs.auth.application.useCases.LoginWithOt
 import com.example.banque_multi_operateurs.auth.infrastructure.persistance.sql.SQLOtpRepository;
 import com.example.banque_multi_operateurs.auth.infrastructure.persistance.sql.SQLTokenBlacklist;
 import com.example.banque_multi_operateurs.auth.infrastructure.persistance.sql.SQLTokenBlacklistAccessor;
+import com.example.banque_multi_operateurs.auth.infrastructure.service.AuthConfigurationManager;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.AuthenticationMethodFactory;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.ConCreteJWTService;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.SpringSecurityAuthContext;
@@ -41,6 +42,12 @@ public class AuthConfiguration {
     @Bean
     OtpRepository otpRepository(EntityManager entityManager) {
         return new SQLOtpRepository(entityManager);
+    }
+
+    /** Spring calls close() by itself when the application stops. */
+    @Bean
+    AuthConfigurationManager authConfigurationManager() {
+        return AuthConfigurationManager.getInstance();
     }
 
     @Bean

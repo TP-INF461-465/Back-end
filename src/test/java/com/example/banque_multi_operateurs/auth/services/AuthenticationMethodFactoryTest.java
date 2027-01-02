@@ -4,6 +4,7 @@ import com.example.banque_multi_operateurs.auth.application.useCases.LoginUseCas
 import com.example.banque_multi_operateurs.auth.application.useCases.LoginWithOtpUseCase;
 import com.example.banque_multi_operateurs.auth.domaine.model.Otp;
 import com.example.banque_multi_operateurs.auth.infrastructure.persistance.ram.InMemoryOtpRepository;
+import com.example.banque_multi_operateurs.auth.infrastructure.service.AuthConfigurationManager;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.AuthenticationMethodFactory;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.ConCreteJWTService;
 import com.example.banque_multi_operateurs.auth.infrastructure.service.OtpAuthenticationMethod;
@@ -75,9 +76,22 @@ class AuthenticationMethodFactoryTest {
     }
 
     @Test
+    void shouldUseTheDefaultMethodWithoutType() {
+        AuthConfigurationManager configuration = AuthConfigurationManager.getInstance();
+        try {
+            assertInstanceOf(PasswordAuthenticationMethod.class, factory.create(null, CLEAR_PASSWORD));
+
+            configuration.setDefaultMethod(AuthenticationMethodFactory.OTP);
+            assertInstanceOf(OtpAuthenticationMethod.class, factory.create(null, CODE));
+        } finally {
+            // The instance is shared by all the tests
+            configuration.close();
+        }
+    }
+
+    @Test
     void shouldRejectUnknownType() {
         assertThrows(IllegalArgumentException.class, () -> factory.create("UNKNOWN", CODE));
-        assertThrows(IllegalArgumentException.class, () -> factory.create(null, CODE));
     }
 
     private String authenticate(String type, String credential) {
