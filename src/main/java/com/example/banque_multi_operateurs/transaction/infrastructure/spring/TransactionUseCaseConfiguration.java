@@ -26,8 +26,11 @@ public class TransactionUseCaseConfiguration {
 
     @Bean
     ProcessTransactionUseCase processTransactionUseCase(TransactionRepository transactionRepository,
-                                                        TransactionProcessor transactionProcessor) {
-        return new ProcessTransactionUseCase(transactionRepository, transactionProcessor);
+                                                        GetAccountByIdUseCase getAccountByIdUseCase,
+                                                        TransactionProcessor intraProcessor,
+                                                        TransactionProcessor interProcessor) {
+        return new ProcessTransactionUseCase(
+                transactionRepository, getAccountByIdUseCase, intraProcessor, interProcessor);
     }
 
     @Bean

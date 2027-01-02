@@ -8,7 +8,10 @@ import com.example.banque_multi_operateurs.operator.application.useCases.GetOper
 import com.example.banque_multi_operateurs.transaction.application.ports.in.TransactionRepository;
 import com.example.banque_multi_operateurs.transaction.application.ports.out.TransactionProcessor;
 import com.example.banque_multi_operateurs.transaction.infrastructure.persistance.sql.SQLTransactionRepository;
-import com.example.banque_multi_operateurs.transaction.infrastructure.service.ConcreteTransactionProcessor;
+import com.example.banque_multi_operateurs.transaction.infrastructure.service.InterTransactionBuilder;
+import com.example.banque_multi_operateurs.transaction.infrastructure.service.IntraTransactionBuilder;
+import com.example.banque_multi_operateurs.transaction.infrastructure.service.TransactionDirector;
+import com.example.banque_multi_operateurs.user.application.useCases.GetUserByIdUseCase;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,18 +24,30 @@ public class TransactionConfiguration {
         return new SQLTransactionRepository(entityManager);
     }
 
-    /** Short version: only the necessary steps. */
     @Bean
-    TransactionProcessor transactionProcessor(TransactionRepository transactionRepository,
-                                              GetAccountByIdUseCase getAccountByIdUseCase,
-                                              DebitAccountUseCase debitAccountUseCase,
-                                              CreditAccountUseCase creditAccountUseCase,
-                                              GetOperatorByIdUseCase getOperatorByIdUseCase,
-                                              OperatorFactoryProvider operatorFactoryProvider) {
-        return new ConcreteTransactionProcessor(transactionRepository, getAccountByIdUseCase,
-                debitAccountUseCase, creditAccountUseCase, getOperatorByIdUseCase, operatorFactoryProvider)
-                .checkAccounts()
-                .checkBalance()
-                .transferMoney();
+    TransactionDirector transactionDirector(TransactionRepository transactionRepository,
+                                            GetAccountByIdUseCase getAccountByIdUseCase,
+                                            DebitAccountUseCase debitAccountUseCase,
+                                            CreditAccountUseCase creditAccountUseCase,
+                                            GetOperatorByIdUseCase getOperatorByIdUseCase,
+                                            GetUserByIdUseCase getUserByIdUseCase,
+                                            OperatorFactoryProvider operatorFactoryProvider) {
+        IntraTransactionBuilder intraBuilder = new IntraTransactionBuilder(transactionRepository,
+                getAccountByIdUseCase, debitAccountUseCase, creditAccountUseCase,
+                getOperatorByIdUseCase, getUserByIdUseCase, operatorFactoryProvider);
+        InterTransactionBuilder interBuilder = new InterTransactionBuilder(transactionRepository,
+                getAccountByIdUseCase, debitAccountUseCase, creditAccountUseCase,
+                getOperatorByIdUseCase, getUserByIdUseCase, operatorFactoryProvider);
+        return new TransactionDirector(intraBuilder, interBuilder);
+    }
+
+    @Bean
+    TransactionProcessor intraProcessor(TransactionDirector transactionDirector) {
+        return transactionDirector.createIntraProcessor();
+    }
+
+    @Bean
+    TransactionProcessor interProcessor(TransactionDirector transactionDirector) {
+        return transactionDirector.createInterProcessor();
     }
 }

@@ -81,6 +81,37 @@ class TransactionE2ETests extends IntegrationTest {
     }
 
     @Test
+    void shouldTransferMoneyToAnotherOperator() throws Exception {
+        this.operatorRepository.save(new Operator("mobile-a", "MOBILE_A", "Mobile A", OperatorType.MOBILE_MONEY,
+                "admin-id", new BigDecimal("1000000"), BigDecimal.ZERO, new BigDecimal("0.01"),
+                new BigDecimal("0.01"), "67"));
+        this.accountRepository.save(new Account(
+                "mobile", "670000001", "other-id", "mobile-a", "XAF", BigDecimal.ZERO));
+        var request = new CreateTransactionRequest("TRANSFER", "mine", "mobile", new BigDecimal("10000"));
+
+        var result = this.mockMvc.perform(
+                        post("/transactions")
+                                .header("Authorization", this.createClientJWT())
+                                .contentType(APPLICATION_JSON)
+                                .content(this.objectMapper.writeValueAsString(request))
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        var response = this.objectMapper.readValue(
+                result.getResponse().getContentAsString(),
+                TransactionResponseBody.class
+        );
+        Assertions.assertEquals(TransactionStatus.COMPLETED, response.data().status());
+
+        this.clearDatabase();
+        Assertions.assertEquals(0, new BigDecimal("39800").compareTo(
+                this.accountRepository.findById("mine").orElseThrow().getBalance()));
+        Assertions.assertEquals(0, new BigDecimal("10000").compareTo(
+                this.accountRepository.findById("mobile").orElseThrow().getBalance()));
+    }
+
+    @Test
     void shouldKeepAFailedTransactionWhenTheBalanceIsTooLow() throws Exception {
         var request = new CreateTransactionRequest("TRANSFER", "mine", "other", new BigDecimal("50000"));
 
