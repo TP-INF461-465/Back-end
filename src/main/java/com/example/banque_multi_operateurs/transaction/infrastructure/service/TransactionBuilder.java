@@ -7,6 +7,7 @@ import com.example.banque_multi_operateurs.account.application.useCases.DebitAcc
 import com.example.banque_multi_operateurs.account.application.useCases.GetAccountByIdCommand;
 import com.example.banque_multi_operateurs.account.application.useCases.GetAccountByIdUseCase;
 import com.example.banque_multi_operateurs.account.domaine.model.Account;
+import com.example.banque_multi_operateurs.core.service.EventManager;
 import com.example.banque_multi_operateurs.operator.application.ports.out.AccountValidator;
 import com.example.banque_multi_operateurs.operator.application.ports.out.OperatorFactory;
 import com.example.banque_multi_operateurs.operator.application.ports.out.OperatorFactoryProvider;
@@ -121,10 +122,15 @@ public abstract class TransactionBuilder {
         return this;
     }
 
+    /** Writes the transaction in the console and publishes it in the event manager. */
     public TransactionBuilder log() {
-        steps.add(transaction -> LOGGER.info("Transaction {}: {} of {} {}, fees {}",
-                transaction.getId(), transaction.getType(), transaction.getAmount(),
-                transaction.getCurrency(), transaction.getTotalFees()));
+        steps.add(transaction -> {
+            String event = "Transaction " + transaction.getId() + ": " + transaction.getType()
+                    + " of " + transaction.getAmount() + " " + transaction.getCurrency()
+                    + ", fees " + transaction.getTotalFees();
+            LOGGER.info(event);
+            EventManager.getInstance().publish(event);
+        });
         return this;
     }
 
