@@ -23,6 +23,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/operators/**").authenticated()
                         .requestMatchers("/operators/**").hasRole("ADMIN")
                         .requestMatchers("/accounts/**").authenticated()
+                        .requestMatchers("/transactions/**").authenticated()
                         .anyRequest().permitAll())
                 .anonymous(it -> it.disable())
                 .formLogin(it -> it.disable())

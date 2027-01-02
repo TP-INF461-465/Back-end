@@ -2,6 +2,8 @@ package com.example.banque_multi_operateurs.account.infrastructure.spring;
 
 import com.example.banque_multi_operateurs.account.application.ports.in.AccountRepository;
 import com.example.banque_multi_operateurs.account.application.useCases.CreateAccountUseCase;
+import com.example.banque_multi_operateurs.account.application.useCases.CreditAccountUseCase;
+import com.example.banque_multi_operateurs.account.application.useCases.DebitAccountUseCase;
 import com.example.banque_multi_operateurs.account.application.useCases.DeleteAccountUseCase;
 import com.example.banque_multi_operateurs.account.application.useCases.GetAccountByIdUseCase;
 import com.example.banque_multi_operateurs.account.application.useCases.GetUserAccountsUseCase;
@@ -31,6 +33,16 @@ public class AccountUseCaseConfiguration {
     @Bean
     GetUserAccountsUseCase getUserAccountsUseCase(AccountRepository accountRepository) {
         return new GetUserAccountsUseCase(accountRepository);
+    }
+
+    @Bean
+    DebitAccountUseCase debitAccountUseCase(AccountRepository accountRepository) {
+        return new DebitAccountUseCase(accountRepository);
+    }
+
+    @Bean
+    CreditAccountUseCase creditAccountUseCase(AccountRepository accountRepository) {
+        return new CreditAccountUseCase(accountRepository);
     }
 
     @Bean
